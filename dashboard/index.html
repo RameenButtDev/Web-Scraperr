@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScraperPro — Extract Real Business Data Instantly</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <script>
+    tailwind.config = {
+      darkMode:'class',
+      theme:{ extend:{
+        fontFamily:{ sans:['Inter','system-ui','sans-serif'] },
+        animation:{
+          'float':      'float 6s ease-in-out infinite',
+          'float-slow': 'float 9s ease-in-out infinite',
+          'pulse-soft': 'psoft 3s ease-in-out infinite',
+          'slide-up':   'slideup .6s ease both',
+          'fade-in':    'fadein .8s ease both',
+          'spin-slow':  'spin 8s linear infinite',
+        },
+        keyframes:{
+          float:      { '0%,100%':{transform:'translateY(0)'}, '50%':{transform:'translateY(-16px)'} },
+          psoft:      { '0%,100%':{opacity:'1'}, '50%':{opacity:'.5'} },
+          slideup:    { from:{opacity:'0',transform:'translateY(28px)'}, to:{opacity:'1',transform:'none'} },
+          fadein:     { from:{opacity:'0'}, to:{opacity:'1'} },
+        },
+      }},
+    };
+  </script>
+  <style>
+    body{ background:#050c1a; color:#e2e8f0; }
+    .mesh{
+      background:
+        radial-gradient(ellipse 80% 60% at 20% -10%,rgba(56,189,248,.18) 0%,transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 110%,rgba(139,92,246,.15) 0%,transparent 55%),
+        radial-gradient(ellipse 50% 40% at 50% 50%,rgba(14,165,233,.06) 0%,transparent 70%),
+        #050c1a;
+    }
+    .glass{ background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); backdrop-filter:blur(16px); }
+    .grad-text{ background:linear-gradient(135deg,#38bdf8 0%,#818cf8 50%,#c084fc 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .cta-btn{ background:linear-gradient(135deg,#0ea5e9,#6366f1); box-shadow:0 0 32px rgba(14,165,233,.35),0 4px 16px rgba(0,0,0,.4); transition:transform .2s,box-shadow .2s; }
+    .cta-btn:hover{ transform:translateY(-2px) scale(1.02); box-shadow:0 0 48px rgba(14,165,233,.5),0 8px 24px rgba(0,0,0,.5); }
+    .feat-card{ transition:transform .2s,border-color .2s; }
+    .feat-card:hover{ transform:translateY(-4px); border-color:rgba(56,189,248,.4); }
+    .nav-blur{ background:rgba(5,12,26,.8); backdrop-filter:blur(20px); }
+    .ring{ border:1px solid rgba(56,189,248,.12); border-radius:50%; position:absolute; }
+    ::-webkit-scrollbar{ width:5px; }
+    ::-webkit-scrollbar-track{ background:transparent; }
+    ::-webkit-scrollbar-thumb{ background:#334155; border-radius:99px; }
+    .plan-card{ transition:transform .2s,box-shadow .2s; }
+    .plan-card:hover{ transform:translateY(-6px); }
+    .plan-popular{ background:linear-gradient(135deg,rgba(14,165,233,.12),rgba(99,102,241,.12)); border-color:rgba(14,165,233,.4); }
+    /* scrape widget */
+    .scrape-result{ animation:fadein .4s ease both; }
+    /* toast */
+    #toast{ transition:all .3s; }
+  </style>
+</head>
+<body class="mesh font-sans overflow-x-hidden">
+
+<!-- ════════════════════════ NAV ════════════════════════ -->
+<nav class="nav-blur fixed top-0 inset-x-0 z-50 border-b border-white/5">
+  <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+    <a href="/" class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
+        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      </div>
+      <span class="font-bold text-white text-base tracking-tight">ScraperPro</span>
+    </a>
+    <div class="hidden md:flex items-center gap-6 text-sm text-slate-400">
+      <a href="#features" class="hover:text-white transition">Features</a>
+      <a href="#try" class="hover:text-white transition">Try Free</a>
+      <a href="#pricing" class="hover:text-white transition">Pricing</a>
+    </div>
+    <div class="flex items-center gap-3">
+      <a href="/login" class="text-sm text-slate-400 hover:text-white transition px-3 py-2">Log in</a>
+      <a href="/signup" class="cta-btn px-5 py-2 rounded-xl text-sm font-semibold text-white">Get Started →</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════ HERO ════════════════════════ -->
+<section class="min-h-screen flex items-center pt-16">
+  <div class="max-w-6xl mx-auto px-6 py-20 grid lg:grid-cols-2 gap-16 items-center">
+    <!-- Left -->
+    <div class="space-y-7">
+      <div class="animate-slide-up inline-flex items-center gap-2 px-3.5 py-1.5 glass rounded-full text-xs font-semibold text-sky-400">
+        <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse-soft"></span>
+        Real data only · No dummy records · Live extraction
+      </div>
+      <h1 class="animate-slide-up text-5xl lg:text-6xl font-black leading-[1.08] tracking-tight text-white" style="animation-delay:.1s">
+        Extract Real Business<br/><span class="grad-text">Data Instantly.</span>
+      </h1>
+      <p class="animate-slide-up text-lg text-slate-400 leading-relaxed max-w-lg" style="animation-delay:.2s">
+        Get name, phone, email, address and website scraped directly from live business sites. Try 5 businesses free — no account needed.
+      </p>
+      <div class="animate-slide-up flex flex-wrap gap-6 text-sm" style="animation-delay:.3s">
+        <div><div class="text-2xl font-bold text-white">100%</div><div class="text-slate-500">Real data</div></div>
+        <div class="w-px bg-white/10"></div>
+        <div><div class="text-2xl font-bold text-white">5</div><div class="text-slate-500">Free lookups</div></div>
+        <div class="w-px bg-white/10"></div>
+        <div><div class="text-2xl font-bold text-white">1000+</div><div class="text-slate-500">Businesses/plan</div></div>
+      </div>
+      <div class="animate-slide-up flex flex-wrap gap-3" style="animation-delay:.4s">
+        <a href="#try" class="cta-btn flex items-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-white">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Try Free — 5 Businesses
+        </a>
+        <a href="#pricing" class="flex items-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold glass text-slate-300 hover:text-white transition">
+          See Plans
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <!-- Right: floating preview card -->
+    <div class="relative flex items-center justify-center animate-fade-in" style="animation-delay:.3s">
+      <div class="ring w-80 h-80" style="top:50%;left:50%;transform:translate(-50%,-50%)"></div>
+      <div class="ring w-[420px] h-[420px]" style="top:50%;left:50%;transform:translate(-50%,-50%);animation-delay:-3s"></div>
+      <div class="relative z-10 glass rounded-3xl p-6 w-80 animate-float shadow-2xl">
+        <div class="flex items-center gap-1.5 mb-4">
+          <div class="w-2.5 h-2.5 rounded-full bg-red-500/60"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-amber-500/60"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-emerald-500/60"></div>
+          <div class="flex-1 bg-white/5 rounded-full h-5 ml-2 flex items-center px-3">
+            <span class="text-[10px] text-slate-500 font-mono truncate">https://yellowpages.com/…</span>
+          </div>
+        </div>
+        <div class="space-y-2 font-mono text-[11px]">
+          <div class="text-sky-400">→ Scraping live data…</div>
+          <div class="bg-white/5 rounded-lg p-2.5 space-y-1.5">
+            <div class="flex gap-2"><span class="text-purple-400">name:</span><span class="text-emerald-400 truncate">"Joe's Plumbing Co."</span></div>
+            <div class="flex gap-2"><span class="text-purple-400">phone:</span><span class="text-sky-400">"+1 (312) 555-0192"</span></div>
+            <div class="flex gap-2"><span class="text-purple-400">email:</span><span class="text-sky-400">"joe@joesplumbing.com"</span></div>
+            <div class="flex gap-2"><span class="text-purple-400">address:</span><span class="text-slate-400 truncate">"142 W Oak St, Chicago"</span></div>
+            <div class="flex gap-2"><span class="text-purple-400">website:</span><span class="text-slate-400 truncate">"joesplumbing.com"</span></div>
+          </div>
+          <div class="flex items-center gap-2 text-emerald-400">
+            <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></div>
+            Done · 5 fields extracted
+          </div>
+        </div>
+      </div>
+      <div class="absolute top-4 right-4 glass rounded-xl px-3 py-2 text-[11px] text-sky-400 font-semibold animate-float" style="animation-delay:-2s">⚡ Live data</div>
+      <div class="absolute bottom-12 left-2 glass rounded-xl px-3 py-2 text-[11px] text-emerald-400 font-semibold animate-float-slow" style="animation-delay:-4s">✓ 100% real</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ FEATURES ════════════════════════ -->
+<section id="features" class="py-24">
+  <div class="max-w-6xl mx-auto px-6">
+    <div class="text-center mb-14">
+      <p class="text-sky-400 text-sm font-semibold uppercase tracking-widest mb-3">Features</p>
+      <h2 class="text-4xl font-black text-white">Everything you need to<br/>extract real business data.</h2>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div class="feat-card glass rounded-2xl p-6 border border-white/5">
+        <div class="w-11 h-11 rounded-xl bg-sky-500/15 flex items-center justify-center mb-4">
+          <svg class="w-5 h-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <h3 class="text-white font-bold mb-2">100% Real Data</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Every record is scraped live from the actual business website. No placeholder, no fake info.</p>
+      </div>
+      <div class="feat-card glass rounded-2xl p-6 border border-white/5">
+        <div class="w-11 h-11 rounded-xl bg-violet-500/15 flex items-center justify-center mb-4">
+          <svg class="w-5 h-5 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+        </div>
+        <h3 class="text-white font-bold mb-2">Full Contact Details</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Name, phone, email, address, city, ZIP, website and ratings — all in one record.</p>
+      </div>
+      <div class="feat-card glass rounded-2xl p-6 border border-white/5">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 flex items-center justify-center mb-4">
+          <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        </div>
+        <h3 class="text-white font-bold mb-2">Export CSV / JSON / Excel</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Download your results in any format — ready to drop into CRMs, spreadsheets or databases.</p>
+      </div>
+      <div class="feat-card glass rounded-2xl p-6 border border-white/5">
+        <div class="w-11 h-11 rounded-xl bg-amber-500/15 flex items-center justify-center mb-4">
+          <svg class="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+        <h3 class="text-white font-bold mb-2">Multiple Profiles</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Built-in profiles for YellowPages, Yelp, single business sites and generic directories.</p>
+      </div>
+      <div class="feat-card glass rounded-2xl p-6 border border-white/5">
+        <div class="w-11 h-11 rounded-xl bg-pink-500/15 flex items-center justify-center mb-4">
+          <svg class="w-5 h-5 text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        </div>
+        <h3 class="text-white font-bold mb-2">Analytics Dashboard</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Visual stats on data quality, field coverage, top categories and more.</p>
+      </div>
+      <div class="feat-card glass rounded-2xl p-6 border border-white/5">
+        <div class="w-11 h-11 rounded-xl bg-sky-500/15 flex items-center justify-center mb-4">
+          <svg class="w-5 h-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        </div>
+        <h3 class="text-white font-bold mb-2">Secure Accounts</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Your data stays private. All scrape jobs and results are tied to your account only.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ TRY FREE WIDGET ════════════════════════ -->
+<section id="try" class="py-24">
+  <div class="max-w-3xl mx-auto px-6">
+    <div class="text-center mb-10">
+      <p class="text-sky-400 text-sm font-semibold uppercase tracking-widest mb-3">Try It Free</p>
+      <h2 class="text-4xl font-black text-white">Get 5 real business records<br/>right now — no account needed.</h2>
+      <p class="text-slate-400 mt-4">Paste any directory URL (YellowPages, Yelp, etc.) and we'll scrape the first 5 businesses live.</p>
+    </div>
+
+    <!-- Quota bar -->
+    <div id="quota-bar" class="glass rounded-2xl p-4 mb-6 flex items-center gap-4">
+      <div class="flex-1">
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="text-slate-400 font-medium">Free lookups used</span>
+          <span id="quota-text" class="text-sky-400 font-bold">Loading…</span>
+        </div>
+        <div class="h-2 bg-white/10 rounded-full overflow-hidden">
+          <div id="quota-fill" class="h-full rounded-full transition-all duration-500" style="width:0%"></div>
+        </div>
+      </div>
+      <div id="quota-signup-hint" class="hidden text-xs text-amber-400 font-semibold max-w-[140px] text-right leading-snug">Sign up for 25+ free businesses!</div>
+    </div>
+
+    <!-- Scrape form -->
+    <div id="scrape-form-wrap" class="glass rounded-3xl p-8 space-y-5">
+      <div>
+        <label class="block text-sm font-semibold text-slate-300 mb-2">Business directory URL</label>
+        <input id="guest-url" type="url"
+          placeholder="https://www.yellowpages.com/search?search_terms=plumbers&geo_location_terms=Chicago"
+          class="w-full px-4 py-3 rounded-xl border border-white/10 bg-white/5 text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500/50 text-sm"/>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-semibold text-slate-300 mb-2">Site profile</label>
+          <select id="guest-profile" class="w-full px-4 py-3 rounded-xl border border-white/10 bg-white/5 text-white focus:outline-none focus:ring-2 focus:ring-sky-500/50 text-sm">
+            <option value="generic">Generic directory</option>
+            <option value="yellowpages">YellowPages</option>
+            <option value="yelp">Yelp</option>
+            <option value="single">Single business site</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-300 mb-2">Remaining free slots</label>
+          <div class="w-full px-4 py-3 rounded-xl border border-white/10 bg-white/5 text-sm flex items-center gap-2">
+            <span id="remaining-display" class="text-2xl font-black text-sky-400">—</span>
+            <span class="text-slate-500">of 5 free businesses</span>
+          </div>
+        </div>
+      </div>
+      <button id="guest-scrape-btn" onclick="startGuestScrape()"
+        class="cta-btn w-full flex items-center justify-center gap-2.5 py-4 rounded-xl text-base font-bold text-white">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        Scrape Business Data Free
+      </button>
+      <p class="text-xs text-slate-600 text-center">Data is scraped live from the target website. Results may vary by site.</p>
+    </div>
+
+    <!-- Loading state -->
+    <div id="scrape-loading" class="hidden glass rounded-3xl p-10 text-center space-y-4">
+      <div class="relative w-16 h-16 mx-auto">
+        <svg class="animate-spin-slow w-16 h-16 text-sky-500/30" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+        <svg class="animate-spin w-10 h-10 text-sky-400 absolute top-3 left-3" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="80 40"/></svg>
+      </div>
+      <p class="text-white font-bold text-lg">Scraping live data…</p>
+      <p class="text-slate-400 text-sm">Fetching real business information from the web. This takes 15–60 seconds.</p>
+      <div id="scrape-log-mini" class="text-left bg-black/30 rounded-xl p-3 font-mono text-xs text-emerald-400 max-h-32 overflow-y-auto space-y-0.5"></div>
+    </div>
+
+    <!-- Results -->
+    <div id="scrape-results" class="hidden space-y-4 mt-6">
+      <div class="flex items-center justify-between">
+        <h3 class="text-white font-bold text-lg" id="results-title">Results</h3>
+        <span id="results-count" class="glass px-3 py-1 rounded-full text-xs font-semibold text-sky-400"></span>
+      </div>
+      <div id="results-grid" class="grid sm:grid-cols-2 gap-4"></div>
+      <div id="results-cta" class="glass rounded-2xl p-6 text-center space-y-3 border border-sky-500/20">
+        <p class="text-white font-bold">Want more businesses?</p>
+        <p class="text-slate-400 text-sm">Sign up free and get 25 businesses instantly. Upgrade for up to 1,000.</p>
+        <a href="/signup" class="cta-btn inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white">Create Free Account →</a>
+      </div>
+    </div>
+
+    <!-- Quota exceeded -->
+    <div id="scrape-blocked" class="hidden glass rounded-3xl p-10 text-center space-y-5 border border-amber-500/20">
+      <div class="w-16 h-16 rounded-2xl bg-amber-500/15 flex items-center justify-center mx-auto">
+        <svg class="w-8 h-8 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m0-10v4m0 0a9 9 0 110 18A9 9 0 0112 9z"/></svg>
+      </div>
+      <h3 class="text-white font-bold text-xl">You've used your 5 free lookups</h3>
+      <p class="text-slate-400">Create a free account and get 25 businesses right away. No credit card needed.</p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="/signup" class="cta-btn inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-bold text-white">Sign Up Free — 25 Businesses</a>
+        <a href="/login" class="glass inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-semibold text-slate-300 hover:text-white transition">Log In →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ HOW IT WORKS ════════════════════════ -->
+<section id="how" class="py-24">
+  <div class="max-w-5xl mx-auto px-6">
+    <div class="text-center mb-14">
+      <p class="text-sky-400 text-sm font-semibold uppercase tracking-widest mb-3">How it works</p>
+      <h2 class="text-4xl font-black text-white">Three steps to your data.</h2>
+    </div>
+    <div class="grid md:grid-cols-3 gap-8">
+      <div class="text-center space-y-4">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-500 flex items-center justify-center mx-auto text-2xl font-black text-white shadow-lg shadow-sky-500/20">1</div>
+        <h3 class="text-white font-bold text-lg">Paste a URL</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Drop in any business directory URL — YellowPages, Yelp, or a generic listing site.</p>
+      </div>
+      <div class="text-center space-y-4">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center mx-auto text-2xl font-black text-white shadow-lg shadow-violet-500/20">2</div>
+        <h3 class="text-white font-bold text-lg">We scrape it live</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Our engine fetches real pages, extracts name, phone, email, address and more.</p>
+      </div>
+      <div class="text-center space-y-4">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mx-auto text-2xl font-black text-white shadow-lg shadow-emerald-500/20">3</div>
+        <h3 class="text-white font-bold text-lg">Download your data</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Export as CSV, JSON or Excel. All records are real — ready to use immediately.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ PRICING ════════════════════════ -->
+<section id="pricing" class="py-24">
+  <div class="max-w-5xl mx-auto px-6">
+    <div class="text-center mb-14">
+      <p class="text-sky-400 text-sm font-semibold uppercase tracking-widest mb-3">Pricing</p>
+      <h2 class="text-4xl font-black text-white">Simple, honest pricing.</h2>
+      <p class="text-slate-400 mt-3">Start for free. Upgrade when you need more.</p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6">
+
+      <!-- Free (guest trial) -->
+      <div class="plan-card glass rounded-3xl p-8 border border-white/8 flex flex-col">
+        <div class="mb-6">
+          <p class="text-sm font-semibold text-slate-400 uppercase tracking-wide mb-2">Guest Trial</p>
+          <div class="flex items-end gap-1 mb-1"><span class="text-5xl font-black text-white">$0</span></div>
+          <p class="text-slate-500 text-sm">No account needed</p>
+        </div>
+        <ul class="space-y-3 flex-1 mb-8">
+          <li class="flex items-center gap-2.5 text-sm text-slate-300"><span class="w-5 h-5 rounded-full bg-slate-700 flex items-center justify-center text-slate-400 shrink-0">✓</span>5 business lookups</li>
+          <li class="flex items-center gap-2.5 text-sm text-slate-300"><span class="w-5 h-5 rounded-full bg-slate-700 flex items-center justify-center text-slate-400 shrink-0">✓</span>Full contact fields</li>
+          <li class="flex items-center gap-2.5 text-sm text-slate-300"><span class="w-5 h-5 rounded-full bg-slate-700 flex items-center justify-center text-slate-400 shrink-0">✓</span>No signup required</li>
+          <li class="flex items-center gap-2.5 text-sm text-slate-500"><span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-slate-600 shrink-0">✗</span>No export</li>
+          <li class="flex items-center gap-2.5 text-sm text-slate-500"><span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-slate-600 shrink-0">✗</span>No dashboard</li>
+        </ul>
+        <a href="#try" class="block text-center px-6 py-3 rounded-xl border border-white/10 text-slate-300 hover:text-white hover:border-white/30 transition font-semibold text-sm">Try Now ↑</a>
+      </div>
+
+      <!-- Free account -->
+      <div class="plan-card plan-popular glass rounded-3xl p-8 border flex flex-col relative">
+        <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 cta-btn px-4 py-1 rounded-full text-xs font-bold text-white">Most Popular</div>
+        <div class="mb-6">
+          <p class="text-sm font-semibold text-sky-400 uppercase tracking-wide mb-2">Free Account</p>
+          <div class="flex items-end gap-1 mb-1"><span class="text-5xl font-black text-white">$0</span></div>
+          <p class="text-slate-500 text-sm">Forever free tier</p>
+        </div>
+        <ul class="space-y-3 flex-1 mb-8">
+          <li class="flex items-center gap-2.5 text-sm text-slate-300"><span class="w-5 h-5 rounded-full bg-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">✓</span><strong class="text-white">25 businesses</strong></li>
+          <li class="flex items-center gap-2.5 text-sm text-slate-300"><span class="w-5 h-5 rounded-full bg-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">✓</span>Full contact fields</li>
+          <li class="flex items-center gap-2.5 text-sm text-slate-300"><span class="w-5 h-5 rounded-full bg-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">✓</span>CSV / JSON export</li>
+          <li class="flex items-center gap-2.5 text-sm text-slate-300"><span class="w-5 h-5 rounded-full bg-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">✓</span>Analytics dashboard</li>
+          <li class="flex items-center gap-2.5 text-sm text-slate-300"><span class="w-5 h-5 rounded-full bg-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">✓</span>All site profiles</li>
+        </ul>
+        <a href="/signup" class="cta-btn block text-center px-6 py-3 rounded-xl font-bold text-white text-sm">Get Started Free</a>
+      </div>
+
+      <!-- Standard + Premium stacked -->
+      <div class="flex flex-col gap-4">
+        <!-- Standard -->
+        <div class="plan-card glass rounded-2xl p-6 border border-white/8 flex-1">
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <p class="text-xs font-semibold text-violet-400 uppercase tracking-wide mb-1">Standard</p>
+              <div class="flex items-end gap-1"><span class="text-3xl font-black text-white">$3</span><span class="text-slate-500 text-sm mb-1">/one-time</span></div>
+            </div>
+            <span class="glass px-2 py-1 rounded-lg text-xs font-bold text-violet-400">500 biz</span>
+          </div>
+          <ul class="space-y-2 mb-5">
+            <li class="flex items-center gap-2 text-sm text-slate-300"><span class="text-violet-400">✓</span>500 businesses</li>
+            <li class="flex items-center gap-2 text-sm text-slate-300"><span class="text-violet-400">✓</span>All export formats</li>
+            <li class="flex items-center gap-2 text-sm text-slate-300"><span class="text-violet-400">✓</span>Full dashboard</li>
+          </ul>
+          <a href="/signup?plan=standard" class="block text-center px-4 py-2.5 rounded-xl border border-violet-500/40 text-violet-400 hover:bg-violet-500/10 transition font-semibold text-sm">Get Standard</a>
+        </div>
+        <!-- Premium -->
+        <div class="plan-card glass rounded-2xl p-6 border border-white/8 flex-1">
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <p class="text-xs font-semibold text-emerald-400 uppercase tracking-wide mb-1">Premium</p>
+              <div class="flex items-end gap-1"><span class="text-3xl font-black text-white">$5</span><span class="text-slate-500 text-sm mb-1">/one-time</span></div>
+            </div>
+            <span class="glass px-2 py-1 rounded-lg text-xs font-bold text-emerald-400">1000 biz</span>
+          </div>
+          <ul class="space-y-2 mb-5">
+            <li class="flex items-center gap-2 text-sm text-slate-300"><span class="text-emerald-400">✓</span>1,000 businesses</li>
+            <li class="flex items-center gap-2 text-sm text-slate-300"><span class="text-emerald-400">✓</span>All export formats</li>
+            <li class="flex items-center gap-2 text-sm text-slate-300"><span class="text-emerald-400">✓</span>Priority support</li>
+          </ul>
+          <a href="/signup?plan=premium" class="block text-center px-4 py-2.5 rounded-xl border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 transition font-semibold text-sm">Get Premium</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ FOOTER ════════════════════════ -->
+<footer class="border-t border-white/5 py-10">
+  <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-slate-600">
+    <div class="flex items-center gap-2">
+      <div class="w-6 h-6 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center">
+        <svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      </div>
+      <span class="font-semibold text-slate-400">ScraperPro</span>
+    </div>
+    <p>© 2026 ScraperPro. Built with Python · Flask · Tailwind.</p>
+    <div class="flex gap-5">
+      <a href="#" class="hover:text-slate-300 transition">Privacy</a>
+      <a href="#" class="hover:text-slate-300 transition">Terms</a>
+      <a href="/login" class="hover:text-slate-300 transition">Login</a>
+    </div>
+  </div>
+</footer>
+
+<!-- ════════════════════════ TOAST ════════════════════════ -->
+<div id="toast" class="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl bg-slate-900 border border-white/10 text-white text-sm font-medium opacity-0 translate-y-4 pointer-events-none">
+  <span id="toast-icon">✓</span>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+// ── Quota & state ────────────────────────────────────────────────────────────
+let guestQuota = { used: 0, limit: 5, remaining: 5 };
+let activeJobId = null;
+let pollInterval = null;
+
+async function loadQuota() {
+  try {
+    const r = await fetch('/api/guest/quota');
+    guestQuota = await r.json();
+  } catch(e) {
+    guestQuota = { used: 0, limit: 5, remaining: 5 };
+  }
+  renderQuota();
+}
+
+function renderQuota() {
+  const pct = Math.round((guestQuota.used / guestQuota.limit) * 100);
+  const fill = document.getElementById('quota-fill');
+  fill.style.width = pct + '%';
+  fill.className = 'h-full rounded-full transition-all duration-500 ' +
+    (pct >= 100 ? 'bg-red-500' : pct >= 60 ? 'bg-amber-500' : 'bg-sky-500');
+
+  document.getElementById('quota-text').textContent =
+    `${guestQuota.used} / ${guestQuota.limit} used`;
+  document.getElementById('remaining-display').textContent = guestQuota.remaining;
+
+  if (guestQuota.remaining <= 2 && guestQuota.remaining > 0) {
+    document.getElementById('quota-signup-hint').classList.remove('hidden');
+  }
+
+  if (guestQuota.remaining <= 0) {
+    showBlocked();
+  }
+}
+
+function showBlocked() {
+  document.getElementById('scrape-form-wrap').classList.add('hidden');
+  document.getElementById('scrape-loading').classList.add('hidden');
+  document.getElementById('scrape-results').classList.add('hidden');
+  document.getElementById('scrape-blocked').classList.remove('hidden');
+}
+
+// ── Guest scrape ─────────────────────────────────────────────────────────────
+async function startGuestScrape() {
+  if (guestQuota.remaining <= 0) { showBlocked(); return; }
+
+  const url = document.getElementById('guest-url').value.trim();
+  if (!url) { showToast('⚠ Please enter a URL first', 'warn'); return; }
+  if (!url.startsWith('http')) { showToast('⚠ URL must start with http:// or https://', 'warn'); return; }
+
+  const profile = document.getElementById('guest-profile').value;
+
+  document.getElementById('scrape-form-wrap').classList.add('hidden');
+  document.getElementById('scrape-results').classList.add('hidden');
+  document.getElementById('scrape-loading').classList.remove('hidden');
+  document.getElementById('scrape-log-mini').innerHTML = '';
+
+  try {
+    const r = await fetch('/api/guest/scrape', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, profile, pages: 2, delay: 1.5 })
+    });
+    const data = await r.json();
+
+    if (!r.ok) {
+      if (data.error === 'quota_exceeded') { showBlocked(); return; }
+      throw new Error(data.error || 'Scrape failed');
+    }
+
+    activeJobId = data.job_id;
+    pollJob();
+  } catch(e) {
+    document.getElementById('scrape-loading').classList.add('hidden');
+    document.getElementById('scrape-form-wrap').classList.remove('hidden');
+    showToast('Error: ' + e.message, 'error');
+  }
+}
+
+function pollJob() {
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(async () => {
+    try {
+      const r    = await fetch('/api/scrape/' + activeJobId);
+      const job  = await r.json();
+      const log  = document.getElementById('scrape-log-mini');
+      const last = job.log ? job.log.slice(-8) : [];
+      log.innerHTML = last.map(l => `<div>${escHtml(l)}</div>`).join('');
+      log.scrollTop = log.scrollHeight;
+
+      if (job.status === 'done' || job.status === 'error') {
+        clearInterval(pollInterval);
+        document.getElementById('scrape-loading').classList.add('hidden');
+
+        if (job.status === 'error' || !job.results || !job.results.length) {
+          document.getElementById('scrape-form-wrap').classList.remove('hidden');
+          showToast('No results found. Try a different URL or profile.', 'error');
+          return;
+        }
+        await loadQuota();
+        renderResults(job.results);
+      }
+    } catch(e) {
+      clearInterval(pollInterval);
+      document.getElementById('scrape-loading').classList.add('hidden');
+      document.getElementById('scrape-form-wrap').classList.remove('hidden');
+      showToast('Error polling job', 'error');
+    }
+  }, 2500);
+}
+
+function renderResults(results) {
+  const grid = document.getElementById('results-grid');
+  grid.innerHTML = '';
+  results.forEach(b => {
+    const card = document.createElement('div');
+    card.className = 'scrape-result glass rounded-2xl p-5 border border-white/8 space-y-3';
+    card.innerHTML = `
+      <div>
+        <h4 class="font-bold text-white text-base truncate">${escHtml(b.name || '—')}</h4>
+        ${b.category ? `<p class="text-xs text-sky-400 mt-0.5 truncate">${escHtml(b.category)}</p>` : ''}
+      </div>
+      <div class="space-y-1.5 text-sm">
+        ${b.phone    ? `<div class="flex items-center gap-2 text-slate-300"><span class="text-slate-600 w-16 shrink-0 text-xs">Phone</span><span class="font-medium text-white truncate">${escHtml(b.phone)}</span></div>` : ''}
+        ${b.email    ? `<div class="flex items-center gap-2 text-slate-300"><span class="text-slate-600 w-16 shrink-0 text-xs">Email</span><a href="mailto:${escHtml(b.email)}" class="font-medium text-sky-400 truncate hover:underline">${escHtml(b.email)}</a></div>` : ''}
+        ${b.address  ? `<div class="flex items-center gap-2 text-slate-300"><span class="text-slate-600 w-16 shrink-0 text-xs">Address</span><span class="text-slate-400 truncate">${escHtml(b.address)}</span></div>` : ''}
+        ${b.city     ? `<div class="flex items-center gap-2 text-slate-300"><span class="text-slate-600 w-16 shrink-0 text-xs">City</span><span class="text-slate-400">${escHtml(b.city)}</span></div>` : ''}
+        ${b.website  ? `<div class="flex items-center gap-2 text-slate-300"><span class="text-slate-600 w-16 shrink-0 text-xs">Website</span><a href="${escHtml(b.website)}" target="_blank" rel="noopener" class="font-medium text-violet-400 truncate hover:underline">${escHtml(b.website)}</a></div>` : ''}
+        ${b.rating   ? `<div class="flex items-center gap-2 text-slate-300"><span class="text-slate-600 w-16 shrink-0 text-xs">Rating</span><span class="text-amber-400">★ ${escHtml(b.rating)}</span></div>` : ''}
+      </div>`;
+    grid.appendChild(card);
+  });
+
+  document.getElementById('results-title').textContent = 'Your Results';
+  document.getElementById('results-count').textContent = `${results.length} business${results.length !== 1 ? 'es' : ''} found`;
+  document.getElementById('scrape-results').classList.remove('hidden');
+
+  if (guestQuota.remaining <= 0) {
+    document.getElementById('results-cta').classList.remove('hidden');
+  } else {
+    document.getElementById('results-cta').innerHTML = `
+      <p class="text-white font-bold">Get ${guestQuota.remaining} more free lookups</p>
+      <button onclick="resetForm()" class="cta-btn inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white mt-2">Scrape More →</button>
+      <p class="text-slate-500 text-xs mt-2">Or <a href="/signup" class="text-sky-400 hover:underline">sign up free</a> for 25 businesses.</p>`;
+  }
+}
+
+function resetForm() {
+  document.getElementById('scrape-results').classList.add('hidden');
+  document.getElementById('scrape-blocked').classList.add('hidden');
+  document.getElementById('scrape-form-wrap').classList.remove('hidden');
+}
+
+// ── Utilities ────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg, type='ok') {
+  const t  = document.getElementById('toast');
+  const ic = document.getElementById('toast-icon');
+  const ms = document.getElementById('toast-msg');
+  ic.textContent = type==='error'?'✗':type==='warn'?'⚠':'✓';
+  ms.textContent = msg;
+  t.className = `fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border text-sm font-medium opacity-100 translate-y-0 transition-all duration-300 ${
+    type==='error'?'bg-red-950 border-red-500/30 text-red-300':
+    type==='warn' ?'bg-amber-950 border-amber-500/30 text-amber-300':
+    'bg-slate-900 border-white/10 text-white'}`;
+  setTimeout(() => {
+    t.className = t.className.replace('opacity-100 translate-y-0','opacity-0 translate-y-4 pointer-events-none');
+  }, 4000);
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+loadQuota();
+</script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign Up — ScraperPro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    body{ background:#050c1a; color:#e2e8f0; font-family:'Inter',sans-serif; }
+    .mesh{
+      background:
+        radial-gradient(ellipse 70% 50% at 80% 0%,rgba(139,92,246,.15) 0%,transparent 60%),
+        radial-gradient(ellipse 60% 50% at 20% 100%,rgba(56,189,248,.12) 0%,transparent 55%),
+        #050c1a;
+    }
+    .glass{ background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.09); backdrop-filter:blur(20px); }
+    .cta-btn{ background:linear-gradient(135deg,#0ea5e9,#6366f1); box-shadow:0 0 24px rgba(14,165,233,.3); transition:transform .2s,box-shadow .2s; }
+    .cta-btn:hover{ transform:translateY(-1px); box-shadow:0 0 36px rgba(14,165,233,.45); }
+    .input-field{
+      width:100%; padding:12px 16px; border-radius:12px;
+      background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+      color:#fff; font-size:14px; outline:none; transition:border-color .2s;
+    }
+    .input-field:focus{ border-color:rgba(14,165,233,.6); box-shadow:0 0 0 3px rgba(14,165,233,.12); }
+    .input-field::placeholder{ color:#475569; }
+    .plan-opt{ cursor:pointer; transition:border-color .2s,background .2s; }
+    .plan-opt.selected{ border-color:rgba(14,165,233,.6); background:rgba(14,165,233,.08); }
+    .pw-strength-bar{ height:4px; border-radius:2px; transition:width .3s,background .3s; }
+  </style>
+</head>
+<body class="mesh min-h-screen flex items-center justify-center px-4 py-12">
+
+<div class="w-full max-w-lg space-y-6">
+
+  <!-- Logo -->
+  <div class="text-center">
+    <a href="/" class="inline-flex items-center gap-2.5 mb-6">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center shadow-lg shadow-sky-500/25">
+        <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      </div>
+      <span class="text-xl font-bold text-white">ScraperPro</span>
+    </a>
+    <h1 class="text-3xl font-black text-white">Create your account</h1>
+    <p class="text-slate-400 mt-2 text-sm">Start with 25 free business lookups. No credit card needed.</p>
+  </div>
+
+  <!-- Card -->
+  <div class="glass rounded-3xl p-8 space-y-5">
+
+    <div id="form-error" class="hidden bg-red-950/60 border border-red-500/30 rounded-xl px-4 py-3 text-sm text-red-300 flex items-center gap-2">
+      <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.07 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+      <span id="form-error-text"></span>
+    </div>
+
+    <!-- Plan selector (pre-select from URL param) -->
+    <div>
+      <label class="block text-sm font-semibold text-slate-300 mb-3">Choose your plan</label>
+      <div class="grid grid-cols-3 gap-3">
+        <label class="plan-opt glass rounded-xl p-3 border border-white/10 text-center cursor-pointer" id="plan-free" onclick="selectPlan('free')">
+          <input type="radio" name="plan" value="free" class="hidden"/>
+          <div class="text-lg font-black text-white">Free</div>
+          <div class="text-xs text-slate-400 mt-0.5">25 biz · $0</div>
+        </label>
+        <label class="plan-opt glass rounded-xl p-3 border border-white/10 text-center cursor-pointer" id="plan-standard" onclick="selectPlan('standard')">
+          <input type="radio" name="plan" value="standard" class="hidden"/>
+          <div class="text-lg font-black text-violet-400">Standard</div>
+          <div class="text-xs text-slate-400 mt-0.5">500 biz · $3</div>
+        </label>
+        <label class="plan-opt glass rounded-xl p-3 border border-white/10 text-center cursor-pointer" id="plan-premium" onclick="selectPlan('premium')">
+          <input type="radio" name="plan" value="premium" class="hidden"/>
+          <div class="text-lg font-black text-emerald-400">Premium</div>
+          <div class="text-xs text-slate-400 mt-0.5">1000 biz · $5</div>
+        </label>
+      </div>
+      <p id="plan-note" class="text-xs text-slate-500 mt-2 text-center"></p>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-semibold text-slate-300 mb-2">Full name</label>
+        <input id="name" type="text" class="input-field" placeholder="Jane Smith" autocomplete="name"/>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-slate-300 mb-2">Email address</label>
+        <input id="email" type="email" class="input-field" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-sm font-semibold text-slate-300 mb-2">Password</label>
+      <div class="relative">
+        <input id="password" type="password" class="input-field pr-11" placeholder="At least 6 characters" autocomplete="new-password" oninput="checkPwStrength()"/>
+        <button type="button" onclick="togglePw()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+        </button>
+      </div>
+      <div class="mt-2 flex gap-1">
+        <div class="pw-strength-bar flex-1 bg-white/10" id="pw-s1"></div>
+        <div class="pw-strength-bar flex-1 bg-white/10" id="pw-s2"></div>
+        <div class="pw-strength-bar flex-1 bg-white/10" id="pw-s3"></div>
+        <div class="pw-strength-bar flex-1 bg-white/10" id="pw-s4"></div>
+      </div>
+      <p id="pw-hint" class="text-xs text-slate-600 mt-1">Enter a password</p>
+    </div>
+
+    <button id="signup-btn" onclick="doSignup()"
+      class="cta-btn w-full flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-white text-base">
+      <span id="btn-label">Create Account</span>
+      <svg id="btn-spin" class="hidden animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>
+    </button>
+
+    <p class="text-center text-xs text-slate-500">
+      By signing up you agree to our
+      <a href="#" class="text-slate-400 hover:underline">Terms of Service</a> and
+      <a href="#" class="text-slate-400 hover:underline">Privacy Policy</a>.
+    </p>
+
+    <div class="relative flex items-center gap-3">
+      <div class="flex-1 h-px bg-white/10"></div>
+      <span class="text-xs text-slate-600">already have an account?</span>
+      <div class="flex-1 h-px bg-white/10"></div>
+    </div>
+
+    <p class="text-center text-sm">
+      <a href="/login" class="text-sky-400 font-semibold hover:underline">Sign in instead →</a>
+    </p>
+  </div>
+
+  <p class="text-center text-xs text-slate-600">
+    <a href="/" class="hover:text-slate-400 transition">← Back to home</a>
+  </p>
+</div>
+
+<script>
+let selectedPlan = 'free';
+
+function selectPlan(plan) {
+  selectedPlan = plan;
+  ['free','standard','premium'].forEach(p => {
+    document.getElementById('plan-'+p).classList.toggle('selected', p === plan);
+  });
+  const notes = {
+    free:     'You\'ll get 25 free business lookups right away.',
+    standard: 'You\'ll get 500 businesses. Payment collected after signup.',
+    premium:  'You\'ll get 1,000 businesses. Payment collected after signup.',
+  };
+  document.getElementById('plan-note').textContent = notes[plan];
+}
+
+// Pre-select plan from URL
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  const plan = params.get('plan');
+  selectPlan(['standard','premium'].includes(plan) ? plan : 'free');
+})();
+
+function togglePw() {
+  const inp = document.getElementById('password');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function checkPwStrength() {
+  const pw = document.getElementById('password').value;
+  const bars = ['pw-s1','pw-s2','pw-s3','pw-s4'];
+  let score = 0;
+  if (pw.length >= 6)  score++;
+  if (pw.length >= 10) score++;
+  if (/[A-Z]/.test(pw) && /[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+  const colors = ['bg-red-500','bg-amber-500','bg-amber-400','bg-emerald-500'];
+  const hints  = ['Too short','Weak','Good','Strong'];
+  bars.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.className = 'pw-strength-bar flex-1 ' + (i < score ? colors[score-1] : 'bg-white/10');
+  });
+  document.getElementById('pw-hint').textContent = score > 0 ? hints[score-1] : 'Enter a password';
+  document.getElementById('pw-hint').className = 'text-xs mt-1 ' +
+    (score === 0 ? 'text-slate-600' : score === 1 ? 'text-red-400' : score === 2 ? 'text-amber-400' : 'text-emerald-400');
+}
+
+function setError(msg) {
+  const el = document.getElementById('form-error');
+  document.getElementById('form-error-text').textContent = msg;
+  el.classList.remove('hidden');
+  el.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+function clearError() {
+  document.getElementById('form-error').classList.add('hidden');
+}
+
+async function doSignup() {
+  clearError();
+  const name  = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const pw    = document.getElementById('password').value;
+
+  if (!name)          { setError('Please enter your name.'); return; }
+  if (!email || !email.includes('@')) { setError('Please enter a valid email address.'); return; }
+  if (pw.length < 6)  { setError('Password must be at least 6 characters.'); return; }
+
+  const btn   = document.getElementById('signup-btn');
+  const label = document.getElementById('btn-label');
+  const spin  = document.getElementById('btn-spin');
+  btn.disabled = true; label.textContent = 'Creating account…'; spin.classList.remove('hidden');
+
+  try {
+    const r    = await fetch('/api/auth/signup', {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password: pw })
+    });
+    const data = await r.json();
+
+    if (!r.ok) { setError(data.error || 'Signup failed.'); return; }
+
+    localStorage.setItem('sp_token', data.token);
+    localStorage.setItem('sp_user',  JSON.stringify(data.user));
+
+    // If paid plan selected, redirect to payment
+    if (selectedPlan !== 'free') {
+      window.location.href = '/payment?plan=' + selectedPlan;
+    } else {
+      window.location.href = '/dashboard';
+    }
+  } catch(e) {
+    setError('Network error. Make sure the server is running.');
+  } finally {
+    btn.disabled = false; label.textContent = 'Create Account'; spin.classList.add('hidden');
+  }
+}
+
+['name','email','password'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSignup();
+  });
+});
+
+// Redirect if already logged in
+(async () => {
+  try {
+    const r = await fetch('/api/auth/me', { credentials:'include' });
+    const d = await r.json();
+    if (d.authenticated) window.location.href = '/dashboard';
+  } catch(e) {}
+})();
+</script>
+</body>
+</html>

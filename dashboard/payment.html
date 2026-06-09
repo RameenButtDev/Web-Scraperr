@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Upgrade Plan — ScraperPro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    body{ background:#050c1a; color:#e2e8f0; font-family:'Inter',sans-serif; }
+    .mesh{
+      background:
+        radial-gradient(ellipse 70% 50% at 30% 0%,rgba(14,165,233,.12) 0%,transparent 60%),
+        radial-gradient(ellipse 60% 50% at 70% 100%,rgba(99,102,241,.1) 0%,transparent 55%),
+        #050c1a;
+    }
+    .glass{ background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.09); backdrop-filter:blur(20px); }
+    .cta-btn{ background:linear-gradient(135deg,#0ea5e9,#6366f1); box-shadow:0 0 24px rgba(14,165,233,.3); transition:transform .2s,box-shadow .2s; }
+    .cta-btn:hover{ transform:translateY(-1px); box-shadow:0 0 36px rgba(14,165,233,.45); }
+    .input-field{
+      width:100%; padding:12px 16px; border-radius:12px;
+      background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+      color:#fff; font-size:14px; outline:none; transition:border-color .2s;
+    }
+    .input-field:focus{ border-color:rgba(14,165,233,.6); box-shadow:0 0 0 3px rgba(14,165,233,.12); }
+    .input-field::placeholder{ color:#475569; }
+    .card-brand{ font-family:monospace; letter-spacing:.1em; }
+  </style>
+</head>
+<body class="mesh min-h-screen flex items-center justify-center px-4 py-12">
+
+<div class="w-full max-w-lg space-y-6">
+
+  <!-- Logo -->
+  <div class="text-center">
+    <a href="/" class="inline-flex items-center gap-2.5 mb-4">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center">
+        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      </div>
+      <span class="text-lg font-bold text-white">ScraperPro</span>
+    </a>
+    <h1 class="text-3xl font-black text-white">Complete your upgrade</h1>
+    <p class="text-slate-400 mt-2 text-sm" id="plan-subtitle">Loading plan details…</p>
+  </div>
+
+  <!-- Plan summary card -->
+  <div id="plan-summary" class="glass rounded-2xl p-5 flex items-center gap-4 border border-sky-500/20">
+    <div id="plan-icon" class="w-14 h-14 rounded-xl flex items-center justify-center text-2xl shrink-0">💼</div>
+    <div class="flex-1">
+      <p class="font-bold text-white text-lg" id="plan-name">—</p>
+      <p class="text-slate-400 text-sm" id="plan-desc">—</p>
+    </div>
+    <div class="text-right">
+      <p class="text-3xl font-black text-white" id="plan-price">—</p>
+      <p class="text-xs text-slate-500">one-time</p>
+    </div>
+  </div>
+
+  <!-- Payment form -->
+  <div class="glass rounded-3xl p-8 space-y-5">
+
+    <div class="flex items-center gap-2 mb-2">
+      <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+      <span class="text-sm font-semibold text-slate-300">Secure payment</span>
+      <span class="ml-auto text-xs text-slate-600">Demo mode — no real charge</span>
+    </div>
+
+    <div id="form-error" class="hidden bg-red-950/60 border border-red-500/30 rounded-xl px-4 py-3 text-sm text-red-300 flex items-center gap-2">
+      <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.07 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+      <span id="form-error-text"></span>
+    </div>
+
+    <div>
+      <label class="block text-sm font-semibold text-slate-300 mb-2">Cardholder name</label>
+      <input id="card-name" type="text" class="input-field" placeholder="Jane Smith" autocomplete="cc-name"/>
+    </div>
+
+    <div>
+      <label class="block text-sm font-semibold text-slate-300 mb-2">Card number</label>
+      <div class="relative">
+        <input id="card-number" type="text" class="input-field card-brand pr-20" placeholder="1234 5678 9012 3456"
+          maxlength="19" oninput="formatCard(this)" autocomplete="cc-number"/>
+        <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-slate-600">
+          <span id="card-icon" class="text-xl">💳</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-semibold text-slate-300 mb-2">Expiry date</label>
+        <input id="expiry" type="text" class="input-field" placeholder="MM / YY" maxlength="7"
+          oninput="formatExpiry(this)" autocomplete="cc-exp"/>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-slate-300 mb-2">CVV</label>
+        <input id="cvv" type="text" class="input-field" placeholder="•••" maxlength="4"
+          oninput="this.value=this.value.replace(/\D/g,'')" autocomplete="cc-csc"/>
+      </div>
+    </div>
+
+    <!-- Security badges -->
+    <div class="flex items-center gap-4 py-2 border-t border-white/5">
+      <div class="flex items-center gap-1.5 text-xs text-slate-600">
+        <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+        256-bit SSL
+      </div>
+      <div class="flex items-center gap-1.5 text-xs text-slate-600">
+        <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        PCI compliant
+      </div>
+      <div class="flex items-center gap-1.5 text-xs text-slate-600 ml-auto">
+        💳 Visa · MC · Amex
+      </div>
+    </div>
+
+    <button id="pay-btn" onclick="doPay()"
+      class="cta-btn w-full flex items-center justify-center gap-2 py-4 rounded-xl font-bold text-white text-base">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+      <span id="btn-label">Pay Now</span>
+      <svg id="btn-spin" class="hidden animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>
+    </button>
+
+    <p class="text-xs text-slate-600 text-center">
+      This is a demo payment. No real charges are made.
+      <a href="/dashboard" class="text-slate-500 hover:underline">Skip for now →</a>
+    </p>
+  </div>
+
+  <p class="text-center text-xs text-slate-600">
+    <a href="/dashboard" class="hover:text-slate-400 transition">← Back to dashboard</a>
+  </p>
+</div>
+
+<!-- Success modal -->
+<div id="success-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center px-4">
+  <div class="glass rounded-3xl p-10 max-w-sm w-full text-center space-y-5 border border-emerald-500/20">
+    <div class="w-20 h-20 rounded-full bg-emerald-500/15 flex items-center justify-center mx-auto">
+      <svg class="w-10 h-10 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+    </div>
+    <h2 class="text-2xl font-black text-white">Payment Successful!</h2>
+    <p id="success-msg" class="text-slate-400 text-sm"></p>
+    <button onclick="window.location.href='/dashboard'"
+      class="cta-btn w-full py-3 rounded-xl font-bold text-white">Go to Dashboard →</button>
+  </div>
+</div>
+
+<script>
+const PLANS = {
+  standard: { name:'Standard Plan', desc:'500 business lookups', price:'$3', icon:'🚀', color:'violet' },
+  premium:  { name:'Premium Plan',  desc:'1,000 business lookups', price:'$5', icon:'💎', color:'emerald' },
+};
+
+let selectedPlan = 'standard';
+
+// Init from URL param
+(async function init() {
+  const p = new URLSearchParams(window.location.search).get('plan');
+  selectedPlan = PLANS[p] ? p : 'standard';
+  const plan = PLANS[selectedPlan];
+
+  document.getElementById('plan-subtitle').textContent =
+    `You're upgrading to ${plan.name} — ${plan.desc}.`;
+  document.getElementById('plan-name').textContent  = plan.name;
+  document.getElementById('plan-desc').textContent  = plan.desc;
+  document.getElementById('plan-price').textContent = plan.price;
+  document.getElementById('plan-icon').textContent  = plan.icon;
+  document.getElementById('btn-label').textContent  = `Pay ${plan.price} Now`;
+
+  // Guard: must be logged in
+  try {
+    const r = await fetch('/api/auth/me', { credentials:'include' });
+    const d = await r.json();
+    if (!d.authenticated) {
+      window.location.href = '/login';
+    }
+  } catch(e) {
+    window.location.href = '/login';
+  }
+})();
+
+// Card formatting helpers
+function formatCard(el) {
+  let v = el.value.replace(/\D/g,'').substring(0,16);
+  el.value = v.replace(/(.{4})/g,'$1 ').trim();
+  // card type icon
+  const icon = document.getElementById('card-icon');
+  if (v.startsWith('4')) icon.textContent = '💙'; // Visa
+  else if (/^5[1-5]/.test(v)) icon.textContent = '🔴'; // MC
+  else if (/^3[47]/.test(v)) icon.textContent = '🟢'; // Amex
+  else icon.textContent = '💳';
+}
+
+function formatExpiry(el) {
+  let v = el.value.replace(/\D/g,'').substring(0,4);
+  if (v.length >= 3) v = v.substring(0,2) + ' / ' + v.substring(2);
+  el.value = v;
+}
+
+function setError(msg) {
+  const el = document.getElementById('form-error');
+  document.getElementById('form-error-text').textContent = msg;
+  el.classList.remove('hidden');
+  el.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+function clearError() { document.getElementById('form-error').classList.add('hidden'); }
+
+async function doPay() {
+  clearError();
+  const cardName   = document.getElementById('card-name').value.trim();
+  const cardNumber = document.getElementById('card-number').value.replace(/\s/g,'');
+  const expiry     = document.getElementById('expiry').value.trim();
+  const cvv        = document.getElementById('cvv').value.trim();
+
+  if (!cardName)             { setError('Please enter the cardholder name.'); return; }
+  if (cardNumber.length < 13){ setError('Please enter a valid card number.'); return; }
+  if (!expiry.includes('/')) { setError('Please enter a valid expiry date (MM / YY).'); return; }
+  if (cvv.length < 3)        { setError('Please enter a valid CVV.'); return; }
+
+  const btn   = document.getElementById('pay-btn');
+  const label = document.getElementById('btn-label');
+  const spin  = document.getElementById('btn-spin');
+  btn.disabled = true; label.textContent = 'Processing…'; spin.classList.remove('hidden');
+
+  try {
+    const r = await fetch('/api/payment/upgrade', {
+      method:'POST', credentials:'include',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        plan: selectedPlan,
+        card_name: cardName,
+        card_number: cardNumber,
+        expiry, cvv
+      })
+    });
+    const data = await r.json();
+
+    if (!r.ok) { setError(data.error || 'Payment failed.'); return; }
+
+    const plan = PLANS[selectedPlan];
+    document.getElementById('success-msg').textContent =
+      `Your account has been upgraded to ${plan.name}. You now have ${plan.desc} available.`;
+    document.getElementById('success-modal').classList.remove('hidden');
+
+    // Update local storage
+    try {
+      const me = await fetch('/api/auth/me', { credentials:'include' });
+      const md = await me.json();
+      if (md.authenticated) localStorage.setItem('sp_user', JSON.stringify(md.user));
+    } catch(e) {}
+
+  } catch(e) {
+    setError('Network error. Make sure the server is running.');
+  } finally {
+    btn.disabled = false;
+    label.textContent = `Pay ${PLANS[selectedPlan].price} Now`;
+    spin.classList.add('hidden');
+  }
+}
+
+// Enter key support
+['card-name','card-number','expiry','cvv'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') doPay();
+  });
+});
+</script>
+</body>
+</html>
