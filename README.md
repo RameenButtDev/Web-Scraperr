@@ -37,6 +37,19 @@ Then open **http://localhost:5000** in your browser.
 
 ---
 
+## Deploying on Render
+
+This project can be deployed to Render using Docker, which allows the scraper to keep its Selenium/Chrome support and serve both the dashboard and API from one Python web service.
+
+1. Connect your GitHub repo to Render.
+2. Add a new service using `Docker`.
+3. Use the root `Dockerfile` and set the service to expose the Render `$PORT`.
+4. Deploy the app and visit the assigned Render URL.
+
+> Note: `scraper.db` and `output/` are stored on the container filesystem. They persist while the service is running, but not across redeploys. For long-term data persistence, migrate to external storage or a managed database later.
+
+---
+
 ## Running the scraper from CLI
 
 ```bash

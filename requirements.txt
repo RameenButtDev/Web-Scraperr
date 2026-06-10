@@ -1,1 +1,7 @@
 flask==3.0.3
+flask-cors==4.0.0
+requests==2.31.0
+beautifulsoup4==4.12.2
+openpyxl==3.1.2
+selenium==4.11.2
+gunicorn==21.2.0

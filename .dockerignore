@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+.env
+.git/
+.gitignore
+output/
+scraper.db
+scraper.db-shm
+scraper.db-wal
+scraper.log

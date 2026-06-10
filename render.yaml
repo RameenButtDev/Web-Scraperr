@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: web-scraperr
+    env: docker
+    dockerfilePath: Dockerfile
+    plan: starter
+    autoDeploy: true

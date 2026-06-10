@@ -143,6 +143,10 @@ def init_db():
     db.commit()
     db.close()
 
+# Ensure the SQLite schema exists when the app starts under Gunicorn / Docker.
+with app.app_context():
+    init_db()
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # AUTH HELPERS
