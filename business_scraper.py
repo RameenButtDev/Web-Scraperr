@@ -649,9 +649,43 @@ def _scrape_single_site(
     return b.clean()
 
 
+def _enrich_business_with_website(
+    business: Business,
+    session: requests.Session,
+    driver=None,
+) -> Business:
+    """Fetch the business website and fill missing contact fields."""
+    if not business.website:
+        return business
+
+    if business.phone and business.email and business.address:
+        return business
+
+    if business.website.strip().lower().startswith("javascript:"):
+        return business
+
+    try:
+        enriched = _scrape_single_site(business.website, session, driver)
+    except Exception as exc:
+        log.warning("  [enrich] failed to scrape website %s: %s", business.website, exc)
+        return business
+
+    for field_name in (
+        "name", "phone", "email", "address",
+        "city", "state", "zip_code", "category",
+    ):
+        if not getattr(business, field_name) and getattr(enriched, field_name):
+            setattr(business, field_name, getattr(enriched, field_name))
+
+    if enriched.website and enriched.website != business.website:
+        business.website = enriched.website
+
+    return business.clean()
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # STATIC SCRAPER  (requests + BeautifulSoup)
-# ═══════════════════════════════════════════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════════════════
 class StaticScraper:
     """Fast, zero-browser scraper for server-rendered listing pages."""
 
@@ -869,20 +903,31 @@ class BusinessScraper:
     def _run_directory(self) -> List[Business]:
         static  = StaticScraper(self.sel)
         dynamic = DynamicScraper(self.sel, self.headless)
+        driver  = None
+
+        if self.use_js in ("always", "auto"):
+            try:
+                driver = dynamic._get_driver()
+            except RuntimeError as exc:
+                log.warning("Selenium unavailable for website enrichment: %s", exc)
 
         try:
             urls   = self._collect_page_urls(static, dynamic)
             pages  = self._scrape_pages(urls, static, dynamic)
             for items in pages:
                 fresh = self._dedup(items)
-                self.results.extend(fresh)
-                log.info("  +%d new  |  %d total", len(fresh), len(self.results))
+                enriched = [
+                    _enrich_business_with_website(b, static.session, driver)
+                    for b in fresh
+                ]
+                self.results.extend(enriched)
+                log.info("  +%d new  |  %d total", len(enriched), len(self.results))
         except RuntimeError as exc:
             log.error("Fatal: %s", exc)
         finally:
             dynamic.close()
 
-        log.info("==  Done  total=%d records  ==", len(self.results))
+        log.info("==  Done  total=%d record(s)  ==", len(self.results))
         return self.results
 
     def _collect_page_urls(
