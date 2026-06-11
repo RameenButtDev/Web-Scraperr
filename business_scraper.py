@@ -411,6 +411,46 @@ def _normalise_phone(raw: str) -> str:
     return raw
 
 
+# Generic page-title words that are not part of a business name
+_NAME_NOISE = {
+    "home", "startseite", "welcome", "willkommen", "index",
+    "start", "homepage", "official website", "offizielle website",
+}
+
+
+def _clean_business_name(raw: str) -> str:
+    """
+    Turn a raw <title>/<h1> string into the actual business name.
+
+    Handles the two common ways a real name gets buried:
+      • separators — "Home | Twins Hotel", "Twins Hotel - Duisburg"
+        → split and keep the first segment that isn't a generic word
+      • greeting prefixes — "Willkommen im TWINS HOTEL", "Welcome to ACME"
+        → strip the leading greeting so only the name remains
+    """
+    raw = " ".join((raw or "").split())
+    if not raw:
+        return ""
+
+    # Split on real separators only: "|·•" any time, but dashes/colon only when
+    # space-padded — so internal-hyphen names like "Twins-Hotel" stay intact.
+    parts = [p.strip() for p in re.split(r"\s*[|·•]\s*|\s+[-–—:]\s+", raw) if p.strip()]
+    if parts:
+        meaningful = [p for p in parts if p.lower() not in _NAME_NOISE]
+        raw = meaningful[0] if meaningful else parts[0]
+
+    # Strip leading greeting phrases ("Willkommen im …", "Welcome to …")
+    raw = re.sub(
+        r"^(?:herzlich\s+)?"
+        r"(?:willkommen\s+(?:im|in|bei|zur|zum|auf|der|den)?\s*|"
+        r"welcome\s+(?:to\s+)?)",
+        "",
+        raw,
+        flags=re.I,
+    ).strip()
+    return raw
+
+
 def _parse_card_bs(card, sel: dict, page_url: str) -> Optional[Business]:
     """Extract one Business from a single HTML card element."""
     b = Business()
@@ -575,8 +615,12 @@ def _scrape_single_site(
     )
 
     # ── Step 4b: schema.org microdata ────────────────────────────────────────
+    # Name priority: schema.org legal/brand name → og:site_name (clean brand)
+    # → <title> / og:title → <h1>.  Greeting/separator noise is cleaned below.
     b.name     = _first_text(combined,
-                     "[itemprop='name']", "[itemprop='legalName']", "h1", "title")
+                     "[itemprop='legalName']", "[itemprop='name']",
+                     "meta[property='og:site_name']",
+                     "title", "meta[property='og:title']", "h1")
     b.phone    = _phone_lf or _first_text(combined,
                      "[itemprop='telephone']", "a[href^='tel:']")
     b.email    = _email_lf or _first_text(combined,
@@ -636,11 +680,10 @@ def _scrape_single_site(
 
     b.city = (b.city or "").replace("Deutschland", "").strip()
 
-    # Trim page-title separators: "Twins Hotel | Home" → "Twins Hotel"
-    for sep in (" | ", " - ", " – ", " — "):
-        if sep in b.name:
-            b.name = b.name.split(sep)[0].strip()
-            break
+    # Resolve the clean business name out of title/greeting noise:
+    #   "Willkommen im TWINS HOTEL" → "TWINS HOTEL"
+    #   "Home | Twins Hotel"        → "Twins Hotel"
+    b.name = _clean_business_name(b.name)
 
     log.info(
         "  [single] -> name=%r  phone=%r  email=%r  address=%r  city=%r  zip=%r",
@@ -872,7 +915,59 @@ class BusinessScraper:
         )
         if self.profile == "single":
             return self._run_single()
+        # The generic profile is the dashboard default. Listing-card extraction
+        # is correct for real directories, but on a single business website it
+        # splinters one business into several incomplete junk records. Detect
+        # that case and fall back to the complete single-site extractor so each
+        # business URL yields exactly ONE fully-populated record.
+        if self.profile == "generic" and not self._is_directory_page():
+            log.info(
+                "  [detect] generic URL looks like a single business site "
+                "-> extracting one complete record"
+            )
+            return self._run_single()
         return self._run_directory()
+
+    # ── directory vs single-business detection ─────────────────────────────────
+    def _is_directory_page(self) -> bool:
+        """
+        Decide whether the start URL is a multi-business directory/listing page
+        (keep card extraction) or a single business website (use the complete
+        single-site extractor).
+
+        A real directory lists many businesses, each with its OWN contact info
+        (phone or address). A single business homepage may still match several
+        generic "cards" (section headings, service tiles), but those cards share
+        — or lack — phone/address. So we count DISTINCT phone-or-address values:
+        3+ distinct contacts => genuine directory; otherwise single business.
+        """
+        items: List[Business] = []
+        if self.use_js != "always":
+            try:
+                items, _ = StaticScraper(self.sel).fetch(self.start_url)
+            except Exception:
+                items = []
+        if not items and self.use_js in ("always", "auto"):
+            dynamic = DynamicScraper(self.sel, self.headless)
+            try:
+                items, _ = dynamic.fetch(self.start_url)
+            except Exception:
+                items = []
+            finally:
+                dynamic.close()
+
+        contacts = {
+            (b.phone.strip() or b.address.strip().lower())
+            for b in items
+            if (b.phone.strip() or b.address.strip())
+        }
+        is_dir = len(contacts) >= 3
+        log.info(
+            "  [detect] %d card-records | %d distinct contacts -> %s",
+            len(items), len(contacts),
+            "directory" if is_dir else "single business",
+        )
+        return is_dir
 
     # ── single-business mode ──────────────────────────────────────────────────
     def _run_single(self) -> List[Business]:
