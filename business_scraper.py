@@ -182,6 +182,13 @@ PHONE_RE = re.compile(
     r"(\+?[\d]{1,3}[\s.\-/(]?)?(\(?\d{2,5}\)?[\s.\-/]?\d{2,5}[\s.\-/]?\d{2,9}"
     r"(?:[\s.\-]\d{1,6})?)"
 )
+# Phone number that directly follows a phone label, e.g. "Telefon: 09861/9433-0".
+# Anchoring on the label avoids grabbing unrelated digits (zip codes, prices).
+_PHONE_LABEL_RE = re.compile(
+    r"(?:tel\.?|telefon|telephone|phone|fon|ruf(?:nummer)?|mobil)\s*[:.\-]?\s*"
+    r"(\+?\d[\d\s./()\-]{6,}\d)",
+    re.I,
+)
 # "Steinsche Gasse 75-77" / "Ingolstädter Str. 2"
 _ADDRESS_RE = re.compile(
     r"\b([A-ZÄÖÜ][a-zA-ZäöüÄÖÜß.\-]+(?:\s+[A-Za-zäöüÄÖÜß.\-]+)*\s+\d+[\w\-]*)\b"
@@ -451,6 +458,86 @@ def _clean_business_name(raw: str) -> str:
     return raw
 
 
+def _digits(s: str) -> str:
+    return re.sub(r"\D", "", s or "")
+
+
+def _clean_phone(raw: str, *, from_href: bool = False) -> str:
+    """
+    Normalise a phone string and reject non-phones.
+
+    • strips labels ("Reservierung: …", "tel:")
+    • drops slashes/backslashes and stray punctuation so German formats like
+      "+49 94 21/755 90 82" lose the slash
+    • requires 7–15 digits, otherwise returns "" (so the literal word "Phone",
+      icons, or short fragments never pass through)
+    """
+    raw = _normalise_phone(raw)
+    if from_href:
+        # tel: hrefs are already machine-clean — keep only "+" and digits.
+        compact = re.sub(r"[^\d+]", "", raw)
+        d = _digits(compact)
+        return compact if 7 <= len(d) <= 15 else ""
+    cleaned = re.sub(r"[\\/]+", " ", raw)              # slash → space
+    cleaned = re.sub(r"[^\d+()\-\s]", " ", cleaned)    # drop letters/symbols
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" -")
+    d = _digits(cleaned)
+    return cleaned if 7 <= len(d) <= 15 else ""
+
+
+def _clean_email(raw: str) -> str:
+    """Return a valid e-mail address or '' (rejects the literal word 'Mail')."""
+    s = (raw or "").strip()
+    s = s.removeprefix("mailto:").split("?")[0].strip()
+    m = EMAIL_RE.search(s)
+    return m.group(0) if m else ""
+
+
+# Strong, unambiguous German street suffixes (word-final) used to recognise a
+# real street address. Weak ones like "hof"/"berg"/"markt" are excluded because
+# they also appear inside city names (Aiter-hof-en, Nürn-berg).
+_STREET_RE = re.compile(
+    r"(?:stra(?:ß|ss)e|gasse|allee|platz|chaussee|steig|weg|ring|damm|ufer|zeile)\b"
+    r"|str\.",
+    re.I,
+)
+
+
+def _looks_like_address(s: str) -> bool:
+    """
+    Accept only short, street-like strings — reject description sentences such
+    as 'Region weitreichend als Businessgast…' or 'Our restaurant has…'.
+    """
+    s = (s or "").strip()
+    if not s or len(s) > 70 or "@" in s:
+        return False
+    if len(s.split()) > 9:
+        return False
+    # A real sentence break ("…erkunden. Das seit…") — but not the "str."
+    # abbreviation followed by a house number ("Hauptstr. 5").
+    if re.search(r"[.!?]\s+[A-ZÄÖÜ][a-zäöü]", s):
+        return False
+    low = s.lower()
+    _BAD = (
+        "restaurant", "cuisine", "erkunden", "businessgast", "individualreis",
+        "willkommen", "welcome", "öffnung", "opening", "reservier", "herzlich",
+        "zimmer", "rooms", "frühstück", "breakfast",
+    )
+    if any(w in low for w in _BAD):
+        return False
+    # A real zip+city ("34582 Borken"), not a bare year like "2019"
+    has_zip    = bool(_ZIP_CITY_RE.search(s))
+    has_street = bool(_STREET_RE.search(low) and re.search(r"\d", s))
+    return has_zip or has_street
+
+
+def _name_from_domain(url: str) -> str:
+    """Derive a readable business name from the domain: gasthof-linden.de → 'Gasthof Linden'."""
+    host  = urlparse(url).netloc.lower().split(":")[0].replace("www.", "")
+    label = host.split(".")[0].replace("-", " ").replace("_", " ").strip()
+    return label.title()
+
+
 def _parse_card_bs(card, sel: dict, page_url: str) -> Optional[Business]:
     """Extract one Business from a single HTML card element."""
     b = Business()
@@ -594,69 +681,76 @@ def _scrape_single_site(
 
     b = Business(source_url=start_url, website=base)
 
-    # ── Step 4a: label-following (Next.js / React pattern) ───────────────────
-    _phone_lf = (
-        _label_following_text(combined, "Telefon") or
-        _label_following_text(combined, "Phone")   or
-        _label_following_text(combined, "Tel.")     or
-        _label_following_text(combined, "Telephone")
+    # ── Step 4a: PHONE — tel: link → itemprop → label-following → regex ───────
+    #   tel: hrefs are machine-clean and unambiguous, so they win. Every
+    #   candidate is validated (7–15 digits) so labels like "Phone" never pass.
+    b.phone = _clean_phone(
+        _bs_attr(combined, "a[href^='tel:']", "href"), from_href=True
     )
-    _addr_lf = (
-        _label_following_text(combined, "Unsere Adresse") or
-        _label_following_text(combined, "Adresse")        or
-        _label_following_text(combined, "Address")        or
-        _label_following_text(combined, "Our Address")    or
-        _label_following_text(combined, "Location")
-    )
-    _email_lf = (
-        _label_following_text(combined, "Email")   or
-        _label_following_text(combined, "E-Mail")  or
-        _label_following_text(combined, "E-mail")
-    )
+    if not b.phone:
+        b.phone = _clean_phone(_first_text(combined, "[itemprop='telephone']"))
+    if not b.phone:
+        for lbl in ("Telefon", "Phone", "Tel.", "Telephone", "Fon"):
+            b.phone = _clean_phone(_label_following_text(combined, lbl))
+            if b.phone:
+                break
+    if not b.phone:
+        # Prefer a number sitting right after a "Tel:/Telefon:" label so we
+        # don't accidentally pick up a zip code or other digits from the page.
+        m = _PHONE_LABEL_RE.search(raw_text)
+        if m:
+            b.phone = _clean_phone(m.group(1))
+    if not b.phone:
+        for m in PHONE_RE.finditer(raw_text):
+            cand = _clean_phone(m.group(0))
+            if cand:
+                b.phone = cand
+                break
 
-    # ── Step 4b: schema.org microdata ────────────────────────────────────────
-    # Name priority: schema.org legal/brand name → og:site_name (clean brand)
-    # → <title> / og:title → <h1>.  Greeting/separator noise is cleaned below.
-    b.name     = _first_text(combined,
-                     "[itemprop='legalName']", "[itemprop='name']",
-                     "meta[property='og:site_name']",
-                     "title", "meta[property='og:title']", "h1")
-    b.phone    = _phone_lf or _first_text(combined,
-                     "[itemprop='telephone']", "a[href^='tel:']")
-    b.email    = _email_lf or _first_text(combined,
-                     "[itemprop='email']", "a[href^='mailto:']")
-    b.address  = _addr_lf  or _first_text(combined, "[itemprop='streetAddress']")
+    # ── Step 4b: EMAIL — mailto: link → itemprop → label-following → regex ────
+    b.email = _clean_email(_bs_attr(combined, "a[href^='mailto:']", "href"))
+    if not b.email:
+        b.email = _clean_email(_first_text(combined, "[itemprop='email']"))
+    if not b.email:
+        for lbl in ("Email", "E-Mail", "E-mail", "Mail"):
+            b.email = _clean_email(_label_following_text(combined, lbl))
+            if b.email:
+                break
+    if not b.email:
+        for e in EMAIL_RE.findall(raw_text):
+            if "noreply" not in e and "example" not in e and "sentry" not in e:
+                b.email = e
+                break
+
+    # ── Step 4c: NAME — schema/og → title → h1 → domain (all noise-filtered) ──
+    _name_candidates = [
+        _first_text(combined, "[itemprop='legalName']", "[itemprop='name']",
+                    "meta[property='og:site_name']"),
+        _clean_business_name(_first_text(combined, "title")),
+        _clean_business_name(_first_text(combined, "meta[property='og:title']")),
+        _clean_business_name(_first_text(combined, "h1")),
+    ]
+    b.name = next(
+        (c for c in _name_candidates if c and c.lower() not in _NAME_NOISE),
+        "",
+    ) or _name_from_domain(start_url)
+
+    # ── Step 4d: ADDRESS / CITY / ZIP — schema → label → strict regex ─────────
+    #   Only accept street-like text; description sentences are rejected so the
+    #   address is either correct or blank (never weird).
     b.city     = _first_text(combined, "[itemprop='addressLocality']")
     b.state    = _first_text(combined, "[itemprop='addressRegion']")
     b.zip_code = _first_text(combined, "[itemprop='postalCode']")
-    b.category = _first_text(combined,
-                     "meta[name='description']", "[itemprop='description']")
 
-    # ── Step 4c: clean obvious artefacts ─────────────────────────────────────
-    b.email = b.email.removeprefix("mailto:")
-    b.phone = _normalise_phone(b.phone)
-    if b.address and "@" in b.address:
-        b.address = ""  # mis-captured email — discard and re-detect below
-
-    # ── Step 4d: regex sweep for still-empty fields ───────────────────────────
-    if not b.email:
-        emails  = EMAIL_RE.findall(raw_text)
-        b.email = next(
-            (e for e in emails if "noreply" not in e and "example" not in e), ""
-        )
-
-    if not b.phone:
-        tel_links = [
-            a["href"].replace("tel:", "").strip()
-            for a in combined.find_all("a", href=re.compile(r"^tel:", re.I))
-        ]
-        if tel_links:
-            b.phone = tel_links[0]
-        else:
-            for m in PHONE_RE.finditer(raw_text):
-                if len(re.sub(r"\D", "", m.group(0))) >= 7:
-                    b.phone = _normalise_phone(m.group(0))
-                    break
+    addr = _first_text(combined, "[itemprop='streetAddress']")
+    if not _looks_like_address(addr):
+        addr = ""
+        for lbl in ("Unsere Adresse", "Adresse", "Address", "Our Address", "Anschrift"):
+            cand = _label_following_text(combined, lbl)
+            if _looks_like_address(cand):
+                addr = cand
+                break
+    b.address = addr
 
     # Parse zip + city out of the address block when individually missing
     if b.address and (not b.zip_code or not b.city):
@@ -665,12 +759,13 @@ def _scrape_single_site(
             b.zip_code = b.zip_code or m.group(1).strip()
             b.city     = b.city     or m.group(2).strip()
             b.address  = _ZIP_CITY_RE.sub("", b.address)
-            b.address  = re.sub(r"\s+", " ", b.address).replace("Deutschland", "").strip()
+            b.address  = re.sub(r"\s+", " ", b.address).replace("Deutschland", "").strip(" ,")
 
     if not b.address:
-        m = _ADDRESS_RE.search(raw_text)
-        if m:
-            b.address = m.group(1).strip()
+        for m in _ADDRESS_RE.finditer(raw_text):
+            if _looks_like_address(m.group(1)):
+                b.address = m.group(1).strip()
+                break
 
     if not (b.zip_code and b.zip_code.isdigit()):
         m = _ZIP_CITY_RE.search(raw_text)
@@ -678,12 +773,19 @@ def _scrape_single_site(
             b.zip_code = m.group(1).strip()
             b.city     = b.city or m.group(2).strip()
 
+    # Fallback for space-flattened text where the lookahead above can't fire:
+    # a strict 5-digit German postcode + single city token ("91635 Windelsbach").
+    if not (b.zip_code and b.zip_code.isdigit()):
+        m = re.search(r"\b(\d{5})\s+([A-ZÄÖÜ][a-zäöüß]+)\b", raw_text)
+        if m:
+            b.zip_code = m.group(1).strip()
+            b.city     = b.city or m.group(2).strip()
+
     b.city = (b.city or "").replace("Deutschland", "").strip()
 
-    # Resolve the clean business name out of title/greeting noise:
-    #   "Willkommen im TWINS HOTEL" → "TWINS HOTEL"
-    #   "Home | Twins Hotel"        → "Twins Hotel"
-    b.name = _clean_business_name(b.name)
+    # Category from meta description is a marketing sentence, not a real
+    # category — keep it out so the record only shows trustworthy fields.
+    b.category = ""
 
     log.info(
         "  [single] -> name=%r  phone=%r  email=%r  address=%r  city=%r  zip=%r",
